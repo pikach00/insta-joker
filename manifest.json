@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Insta Joker UA",
+  "version": "0.6.0",
+  "description": "Відповідає на повідомлення в Instagram смішними фразами українською (через сервер Insta Joker і Ollama).",
+  "permissions": ["storage", "power", "debugger"],
+  "host_permissions": ["https://www.instagram.com/*", "http://localhost:8787/*", "http://127.0.0.1:8787/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Insta Joker UA" }
+}

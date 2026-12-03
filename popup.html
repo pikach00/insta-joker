@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px system-ui, sans-serif; width: 340px; margin: 12px; color: #222; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  h2 { font-size: 13px; margin: 12px 0 4px; }
+  label { display: block; margin: 6px 0; }
+  input[type=text], input[type=password], input[type=number], textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: 4px; }
+  textarea { height: 70px; }
+  .row { display: flex; gap: 8px; } .row label { flex: 1; }
+  button { font: inherit; padding: 5px 10px; margin-top: 6px; cursor: pointer; }
+  #out { margin-top: 6px; padding: 6px; background: #f3f3f3; border-radius: 6px; min-height: 18px; }
+  #log { font: 11px ui-monospace, monospace; white-space: pre-wrap; max-height: 140px; overflow: auto; background: #fafafa; padding: 4px; }
+  #serverStatus { font-size: 12px; padding: 4px 6px; border-radius: 6px; background: #f3f3f3; }
+  #serverStatus.bad { background: #fde8e8; color: #9b1c1c; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  fieldset:disabled { opacity: .5; }
+  small { color: #777; }
+</style>
+</head>
+<body>
+  <h1>🤡 Insta Joker UA</h1>
+  <h2>У браузері</h2>
+  <label><input type="checkbox" id="enabled"> Увімкнено</label>
+  <label><input type="checkbox" id="autoSend"> Надсилати автоматично <small>(інакше лише вставляє текст)</small></label>
+  <label><input type="checkbox" id="patrol"> Патруль непрочитаних чатів <small>(експериментально)</small></label>
+  <label>Тільки для чатів <small>(імена через кому, порожньо = всі)</small><input type="text" id="whitelist"></label>
+  <label>Пауза на чат, с<input type="number" id="cooldownSec" min="0"></label>
+  <label>Сервер<input type="text" id="serverUrl" placeholder="http://localhost:8787"></label>
+  <label>Токен сервера <small>(лише якщо сервер на іншому комп'ютері)</small><input type="password" id="serverToken" autocomplete="off"></label>
+
+  <h2>Відповіді <small>(зберігаються на сервері)</small></h2>
+  <div id="serverStatus">Підключаюсь до сервера…</div>
+  <fieldset id="serverFields" disabled>
+    <label><input type="checkbox" id="useTools"> Погода, Вікіпедія, курс валют, пошук</label>
+    <label>Ключ Tavily <small>(tavily.com; порожньо = ключ з config.json або без пошуку)</small><input type="password" id="searchKey" autocomplete="off" placeholder="tvly-…"></label>
+    <label><input type="checkbox" id="seeImages"> Розглядати фото й стікери</label>
+    <label><input type="checkbox" id="learnFromChats"> Вчитись на моїх старих чатах <small>(my-replies.json)</small></label>
+    <div class="row">
+      <label>Модель<input type="text" id="model"></label>
+      <label>Модель для фото<input type="text" id="visionModel"></label>
+    </div>
+    <div class="row">
+      <label>Макс. за годину<input type="number" id="maxPerHour" min="1"></label>
+      <label>Підпис<input type="text" id="signature" placeholder=" 🤖"></label>
+    </div>
+    <div class="row">
+      <label>Моє місто<input type="text" id="homeCity"></label>
+      <label>Пишу як<select id="myGender"><option value="">не вказувати рід</option><option value="m">чоловік (рахував)</option><option value="f">жінка (рахувала)</option></select></label>
+    </div>
+    <label>Моє ім'я <small>(і як мене кличуть)</small><input type="text" id="myName"></label>
+    <label>Інструкція для жартів<textarea id="prompt"></textarea></label>
+    <label>Словник <small>(рядок: неправильно → правильно)</small><textarea id="vocab" style="height:90px"></textarea></label>
+    <label>Як я пишу <small>(кілька моїх реальних повідомлень, по рядку)</small><textarea id="styleExamples" style="height:60px" placeholder="го на каву?&#10;та норм, працюю потрохи 😅"></textarea></label>
+  </fieldset>
+  <button id="save">Зберегти</button>
+  <hr>
+  <label>Перевірка<input type="text" id="testText" value="Привіт, як справи?"></label>
+  <button id="test">Згенерувати жарт</button>
+  <div id="out"></div>
+  <hr>
+  <div>Кеш пошуку: <span id="cacheCount">?</span> записів <button id="clearCache">Очистити</button></div>
+  <hr>
+  <b>Журнал</b> <button id="llmLog" style="float:right;margin-top:-4px">LLM лог ↗</button>
+  <div id="log"></div>
+  <script src="defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

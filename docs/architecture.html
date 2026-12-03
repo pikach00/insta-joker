@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insta Joker UA · How it works</title>
+<style>
+/* Layout: one reading column; a wide diagram band; numbered flow (it is a real sequence); reference tables at the end */
+:root {
+  --bg: #f6f5f9;
+  --panel: #ffffff;
+  --ink: #1d1a2b;
+  --muted: #5d5871;
+  --line: #dcd8e6;
+  --ext: #6a3fd1;        /* extension code */
+  --ext-soft: #eee8fb;
+  --srv: #2b5fb8;        /* server code */
+  --srv-soft: #e5edfb;
+  --ai: #0d7a68;         /* local AI models */
+  --ai-soft: #e2f4ef;
+  --net: #9a5b12;        /* internet */
+  --net-soft: #fbefdc;
+  --code-bg: #efedf5;
+  --display: "Arial Black", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #14121c; --panel: #1d1a28; --ink: #ece9f5; --muted: #a7a1bb; --line: #34304a;
+  --ext: #b39bff; --ext-soft: #2a2145; --srv: #8fb4ff; --srv-soft: #1a2640; --ai: #5fd3bb; --ai-soft: #12312b;
+  --net: #f0b25e; --net-soft: #3a2a14; --code-bg: #25213a; color-scheme: dark } }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 40px 16px 72px; display: flex; flex-direction: column; gap: 48px; }
+h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.1; }
+h2 { font-size: 22px; line-height: 1.25; }
+h3 { font-size: 16px; font-weight: 600; margin: 0; }
+p { margin: 0; max-width: 65ch; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 18px; color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: 0.88em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+header { display: flex; flex-direction: column; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--mono); font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
+.chip.ext { border-color: var(--ext); color: var(--ext); }
+.chip.srv { border-color: var(--srv); color: var(--srv); }
+.chip.ai { border-color: var(--ai); color: var(--ai); }
+
+.diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; min-width: 620px; width: 100%; height: auto; }
+.diagram text { font-family: var(--body); fill: var(--ink); }
+.diagram .sub { fill: var(--muted); font-size: 12px; }
+.diagram .zone { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 5 5; }
+.diagram .zl { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; fill: var(--muted); }
+.diagram .bx-ext { fill: var(--ext-soft); stroke: var(--ext); }
+.diagram .bx-srv { fill: var(--srv-soft); stroke: var(--srv); }
+.diagram .bx-ai { fill: var(--ai-soft); stroke: var(--ai); }
+.diagram .bx-net { fill: var(--net-soft); stroke: var(--net); }
+.diagram .bx-plain { fill: var(--bg); stroke: var(--muted); }
+.diagram .t { font-size: 14px; font-weight: 600; }
+.diagram .arr { stroke: var(--muted); stroke-width: 1.3; fill: none; }
+.diagram .head { fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; display: inline-block; }
+
+ol.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; counter-reset: s; }
+ol.flow li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding-bottom: 22px; position: relative; }
+ol.flow li::before { content: counter(s); font-family: var(--display); font-size: 15px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--ext-soft); color: var(--ext); border: 1px solid var(--ext); }
+ol.flow li.srv::before { background: var(--srv-soft); color: var(--srv); border-color: var(--srv); }
+ol.flow li.ai::before { background: var(--ai-soft); color: var(--ai); border-color: var(--ai); }
+ol.flow li:not(:last-child)::after { content: ""; position: absolute; left: 17px; top: 38px; bottom: 4px; width: 1px; background: var(--line); }
+ol.flow .step { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 5px; }
+ol.flow .who { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card .k { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+td:first-child { white-space: nowrap; }
+.ex { font-family: var(--mono); font-size: 13.5px; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; overflow-x: auto; }
+.ex .bad { color: var(--muted); text-decoration: line-through; }
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">How the bot works</div>
+    <h1>Insta Joker UA</h1>
+    <p class="lede">A Chrome extension and a small local server that answer your Instagram DMs in casual, funny Ukrainian, in your own voice. The AI models run on your own computer through Ollama.</p>
+    <div class="facts">
+      <span class="chip ext">Chrome MV3 extension</span>
+      <span class="chip srv">Node.js server · no dependencies</span>
+      <span class="chip ai">MamayLM 12B · replies</span>
+      <span class="chip ai">qwen2.5vl 7B · photos</span>
+      <span class="chip">60 s pause per chat</span>
+      <span class="chip">20 replies / hour max</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="eyebrow">The parts</div>
+    <h2>What runs where</h2>
+    <p>The extension only reads chats and types replies. Everything about the reply itself (the prompt, your old replies, fact lookups, photos, cleanup) happens in the server, which can run on the same computer or a stronger one. Ollama holds the two AI models. Internet access is used for Instagram, image downloads and optional fact lookups. Lookup queries can contain details derived from chats.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 680 600" role="img" aria-labelledby="dg-t">
+        <title id="dg-t">The Chrome extension sends chats to the local server; the server uses Ollama models and internet APIs; the watchdog keeps Chrome open</title>
+        <defs><marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M1 1L9 5L1 9z"/></marker></defs>
+
+        <rect x="24" y="16" width="196" height="54" rx="9" class="bx-plain"/>
+        <text x="122" y="38" text-anchor="middle" class="t">Watchdog</text>
+        <text x="122" y="56" text-anchor="middle" class="sub">Reopens Chrome if closed</text>
+        <path class="arr" d="M122 72V90" marker-end="url(#h)"/>
+
+        <rect x="446" y="16" width="200" height="54" rx="9" class="bx-net"/>
+        <text x="546" y="38" text-anchor="middle" class="t">Internet APIs</text>
+        <text x="546" y="56" text-anchor="middle" class="sub">Weather · NBU · Wikipedia · Tavily</text>
+
+        <rect x="24" y="92" width="632" height="112" rx="16" class="zone"/>
+        <text x="42" y="114" class="zl">CHROME EXTENSION</text>
+        <rect x="42" y="128" width="186" height="58" rx="9" class="bx-ext"/>
+        <text x="135" y="152" text-anchor="middle" class="t">content.js</text>
+        <text x="135" y="171" text-anchor="middle" class="sub">Reads chats, types replies</text>
+        <rect x="248" y="128" width="186" height="58" rx="9" class="bx-ext"/>
+        <text x="341" y="152" text-anchor="middle" class="t">background.js</text>
+        <text x="341" y="171" text-anchor="middle" class="sub">Relay, typing when hidden</text>
+        <rect x="454" y="128" width="186" height="58" rx="9" class="bx-plain"/>
+        <text x="547" y="152" text-anchor="middle" class="t">Popup</text>
+        <text x="547" y="171" text-anchor="middle" class="sub">Settings, log, LLM log</text>
+        <path class="arr" d="M230 157H246" marker-start="url(#h)" marker-end="url(#h)"/>
+
+        <rect x="24" y="236" width="632" height="196" rx="16" class="zone"/>
+        <text x="42" y="258" class="zl">SERVER · localhost:8787</text>
+        <rect x="248" y="272" width="186" height="58" rx="9" class="bx-srv"/>
+        <text x="341" y="296" text-anchor="middle" class="t">server.js</text>
+        <text x="341" y="315" text-anchor="middle" class="sub">HTTP API, token check</text>
+        <rect x="42" y="358" width="186" height="58" rx="9" class="bx-srv"/>
+        <text x="135" y="382" text-anchor="middle" class="t">memory.js</text>
+        <text x="135" y="401" text-anchor="middle" class="sub">Finds my similar replies</text>
+        <rect x="248" y="358" width="186" height="58" rx="9" class="bx-srv"/>
+        <text x="341" y="382" text-anchor="middle" class="t">brain.js</text>
+        <text x="341" y="401" text-anchor="middle" class="sub">Prompt, photos, cleanup</text>
+        <rect x="454" y="358" width="186" height="58" rx="9" class="bx-srv"/>
+        <text x="547" y="382" text-anchor="middle" class="t">tools.js</text>
+        <text x="547" y="401" text-anchor="middle" class="sub">Looks up facts</text>
+
+        <path class="arr" d="M341 188V270" marker-start="url(#h)" marker-end="url(#h)"/>
+        <path class="arr" d="M547 188V301H436" marker-end="url(#h)"/>
+        <path class="arr" d="M341 332V356" marker-end="url(#h)"/>
+        <path class="arr" d="M246 387H230" marker-end="url(#h)"/>
+        <path class="arr" d="M436 387H452" marker-end="url(#h)"/>
+        <path class="arr" d="M642 387H664V43H648" marker-end="url(#h)"/>
+
+        <rect x="240" y="466" width="416" height="116" rx="16" class="zone"/>
+        <text x="258" y="488" class="zl">OLLAMA</text>
+        <rect x="258" y="504" width="186" height="58" rx="9" class="bx-ai"/>
+        <text x="351" y="528" text-anchor="middle" class="t">MamayLM 12B</text>
+        <text x="351" y="547" text-anchor="middle" class="sub">Writes the reply · 8.3 GB</text>
+        <rect x="454" y="504" width="186" height="58" rx="9" class="bx-ai"/>
+        <text x="547" y="528" text-anchor="middle" class="t">qwen2.5vl 7B</text>
+        <text x="547" y="547" text-anchor="middle" class="sub">Describes photos · ~6 GB</text>
+        <path class="arr" d="M341 418V502" marker-end="url(#h)"/>
+        <path class="arr" d="M420 418V440H547V502" marker-end="url(#h)"/>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ext-soft);border-color:var(--ext)"></i>Extension code</span>
+      <span><i class="sw" style="background:var(--srv-soft);border-color:var(--srv)"></i>Server code</span>
+      <span><i class="sw" style="background:var(--ai-soft);border-color:var(--ai)"></i>AI model in Ollama</span>
+      <span><i class="sw" style="background:var(--net-soft);border-color:var(--net)"></i>Internet</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">One message, start to finish</div>
+    <h2>How a reply is made</h2>
+    <ol class="flow">
+      <li><div class="step"><h3>A new message is spotted</h3><span class="who">content.js</span>
+        <p>Every 5 seconds the bot reads the open chat. The optional patrol also opens unread chats from the inbox list by itself. A chat that still looks unread after a click is skipped for 3 minutes, so it can't block the others.</p></div></li>
+      <li><div class="step"><h3>Should I answer?</h3><span class="who">content.js</span>
+        <p>The bot only answers when the last message is the friend's, it's new, and you aren't typing yourself. Each chat gets at most one reply every 60 seconds. A message that arrives during that pause waits and gets answered once the pause is over. A chat seen for the first time after a restart is only remembered, not answered.</p></div></li>
+      <li class="srv"><div class="step"><h3>Send the chat to the server</h3><span class="who">background.js → server.js</span>
+        <p>The last 14 messages go to <code>POST /reply</code>. Requests from the same computer need no token; from another computer they need the token from <code>server/config.json</code>. The server also keeps the global limit of 20 replies an hour.</p></div></li>
+      <li class="ai"><div class="step"><h3>Look at photos and stickers</h3><span class="who">brain.js → qwen2.5vl</span>
+        <p>A friend's picture is downloaded from Instagram's image servers, shrunk to 768 px (on macOS) and described in one Ukrainian sentence, for example «[фото: чоловік у жовтій куртці]». That takes 2–15 seconds. If the friend sent only pictures the bot couldn't make out, it stays silent.</p></div></li>
+      <li class="srv"><div class="step"><h3>Build the prompt</h3><span class="who">brain.js + memory.js + tools.js</span>
+        <p>The model gets: the style rules, the date and time, the chat, the word list (for example «гаразд → норм»), and about 6 of your old replies to similar messages plus 3 recent ones with this friend. For a question about weather, rates or the news, the facts are looked up first.</p></div></li>
+      <li class="ai"><div class="step"><h3>MamayLM writes the reply</h3><span class="who">Ollama</span>
+        <p>A Ukrainian-tuned Gemma 3 model writes one short reply in your voice, usually within 5–10 seconds. If Ollama fails, a ready-made phrase is used instead.</p></div></li>
+      <li><div class="step"><h3>Clean up and type</h3><span class="who">brain.js → content.js</span>
+        <p>The text is checked for the model's usual mistakes. Then the bot waits 1.5–4 seconds to look human and types the reply. If you turned on auto-send, it also presses Enter. When the tab is hidden or the screen is locked, <code>background.js</code> types through Chrome's debugger instead.</p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="eyebrow">Your voice</div>
+    <h2>How it learns to sound like you</h2>
+    <div class="grid2">
+      <div class="card"><span class="k">my-replies.json</span><h3>Your old chats</h3>
+        <p><code>learn/build_pairs.py</code> reads your Instagram data export and saves pairs of "what a friend wrote → what you answered". Until you make it, a small demo file from <code>examples/</code> is used.</p>
+        <ul><li>Only messages from before the date you give, so the bot's own replies aren't included</li><li>Group chats and swearing are left out</li><li>Answers more than 6 hours later are skipped</li></ul></div>
+      <div class="card"><span class="k">memory.js</span><h3>Picking examples</h3>
+        <p>For each new message the server finds the old exchanges with the most similar wording (it compares letter patterns), and gives a bonus to the same friend. The model copies your manner, length and emoji. The rules tell it not to copy text word for word or take facts from these examples.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Last safety net</div>
+    <h2>What the cleanup fixes</h2>
+    <p>Local models repeat the same habits, so every reply passes through fixed rules before it's sent.</p>
+    <div class="ex">
+      <span><span class="bad">[фото або стікер] Ну і технології зараз! 😅</span> → Технології зараз! 😅</span>
+      <span><span class="bad">Саша: Щойно прокинувся</span> → Щойно прокинувся</span>
+      <span><span class="bad">Гаразд, домовились</span> → Норм, домовились</span>
+      <span><span class="bad">дякую тебе</span> → дякую тобі</span>
+    </div>
+    <div class="tbl"><table>
+      <tr><th>Rule</th><th>Why</th></tr>
+      <tr><td>Remove a leading «Ну», «Ну і», «Ну, …»</td><td>The model copied its own openers and every reply started the same way</td></tr>
+      <tr><td>Remove «[фото…]», «[відео]», «[посилання…]»</td><td>Those markers are how the bot shows pictures to the model, and it sometimes copied them</td></tr>
+      <tr><td>Remove «&lt;your name&gt;:», «Я:» at the start</td><td>MamayLM sometimes writes the reply like a script line. The names come from the «Моє ім'я» setting.</td></tr>
+      <tr><td>Word list from the popup</td><td>Russianisms and words you don't use: «ладно», «гаразд» → «норм», «щас» → «зараз»</td></tr>
+      <tr><td>Grammar fixes</td><td>«дякую тебе» → «дякую тобі», «на протязі» → «протягом»</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Staying alive</div>
+    <h2>Keeping it running while you're away</h2>
+    <div class="grid2">
+      <div class="card"><span class="k">scripts/install-macos.sh</span><h3>Server at login</h3>
+        <p>On macOS, launchd starts the server at login and restarts it if it crashes. With <code>--watchdog</code> it also installs the watchdog.</p></div>
+      <div class="card"><span class="k">watchdog.sh · every 5 min</span><h3>Watchdog</h3>
+        <p>Checks Chrome every 5 minutes. If Chrome is missing on two checks in a row (for example after an overnight macOS update), it reopens Chrome on the Instagram inbox. Creating the file <code>.watchdog-off</code> pauses it.</p></div>
+      <div class="card"><span class="k">Chrome flags</span><h3>Works with the screen locked</h3>
+        <p>The watchdog starts Chrome with flags that stop it from slowing down hidden tabs. The Instagram tab is protected from Memory Saver, and the computer is kept from sleeping while the bot is on.</p></div>
+      <div class="card"><span class="k">BUILD number</span><h3>Picks up new code</h3>
+        <p>The page part and the background part both carry a build number. When they differ after an update, the background reloads itself (log: «🔄 Оновлюю фон: …»).</p></div>
+      <div class="card"><span class="k">Limits</span><h3>Doesn't overdo it</h3>
+        <ul><li>One reply per chat per 60 seconds</li><li>At most 20 replies an hour overall</li><li>Optional list of allowed chats</li><li>Auto-send can be turned off so it only fills in the reply</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Reading the log</div>
+    <h2>What the log lines mean</h2>
+    <div class="tbl"><table>
+      <tr><th>Line</th><th>Meaning</th></tr>
+      <tr><td class="mono">Патруль: відкриваю…</td><td>The patrol opened an unread chat</td></tr>
+      <tr><td class="mono">[бачу] чат=…</td><td>What the bot read in the chat: the last 3 messages, «моє» = yours, «їхнє» = the friend's</td></tr>
+      <tr><td class="mono">Пауза для «…»</td><td>A new message came during the 60 s pause; it will be answered after</td></tr>
+      <tr><td class="mono">👁️ …</td><td>What qwen2.5vl saw in a photo, and how long it took</td></tr>
+      <tr><td class="mono">🔧 …</td><td>A fact lookup (weather, rates, Wikipedia, search) and its result</td></tr>
+      <tr><td class="mono">«chat»: message → reply</td><td>The reply that was written</td></tr>
+      <tr><td class="mono">✅ Надіслано (Enter)</td><td>The reply was sent</td></tr>
+      <tr><td class="mono">…не відповідаю</td><td>Only a picture the bot couldn't make out, so it stayed silent</td></tr>
+      <tr><td class="mono">Ollama помилка…</td><td>The model failed; a ready-made phrase was used instead</td></tr>
+      <tr><td class="mono">⚠️ Сервер недоступний</td><td>The extension couldn't reach the server: check that it's running and the address in the popup</td></tr>
+      <tr><td class="mono">🛡️ Вкладку… захищено</td><td>The Instagram tab is protected from being unloaded</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Files</div>
+    <h2>Where everything lives</h2>
+    <div class="tbl"><table>
+      <tr><th>File</th><th>What it does</th></tr>
+      <tr><td><code>content.js</code></td><td>Runs inside the Instagram tab: reads chats, patrols the inbox, types replies</td></tr>
+      <tr><td><code>background.js</code></td><td>Passes chats to the server, types through the debugger when the tab is hidden, keeps the popup log</td></tr>
+      <tr><td><code>popup.html</code>, <code>popup.js</code></td><td>The settings window from the toolbar icon</td></tr>
+      <tr><td><code>llm-log.html</code></td><td>Every model call: what was sent and what came back</td></tr>
+      <tr><td><code>server/server.js</code></td><td>HTTP API on port 8787, API docs at <code>/docs</code></td></tr>
+      <tr><td><code>server/brain.js</code></td><td>Builds the prompt, calls both models, cleans up replies</td></tr>
+      <tr><td><code>server/memory.js</code></td><td>Finds your old replies that are most similar to the new message</td></tr>
+      <tr><td><code>server/tools.js</code></td><td>Weather, NBU exchange rates, Wikipedia, web search</td></tr>
+      <tr><td><code>server/config.json</code></td><td>Your token, Tavily key and connection settings (git-ignored, made from <code>config.example.json</code>)</td></tr>
+      <tr><td><code>server/data.json</code></td><td>Reply settings, LLM log and lookup cache (git-ignored)</td></tr>
+      <tr><td><code>my-replies.json</code></td><td>Your old reply pairs (git-ignored)</td></tr>
+      <tr><td><code>learn/build_pairs.py</code></td><td>Makes that file from an Instagram export</td></tr>
+      <tr><td><code>watchdog.sh</code></td><td>Reopens Chrome if it closed; writes <code>watchdog.log</code></td></tr>
+    </table></div>
+  </section>
+
+  <footer>Models run on the configured Ollama instance, locally by default. Optional fact lookups send queries derived from chats to external services. Logs and learned reply files contain private conversation data; keep them out of public commits.</footer>
+</div>
+</body>
+</html>

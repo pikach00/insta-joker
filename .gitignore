@@ -1,0 +1,28 @@
+# Private data — never commit
+/my-replies*.json
+server/config*.json
+!server/config.example.json
+server/data*.json
+server/data*.json.tmp
+server/*.log
+*.log
+.env
+.env.*
+!.env.example
+
+# Keep raw Instagram exports outside the repo; ignore common local export locations too
+/exports/
+/your_instagram_activity/
+/instagram-*/
+/instagram-*.zip
+
+# Local state / old copies
+.watchdog-off
+.chrome-missing
+backup-*/
+server/com.*.plist
+
+# OS / editor
+.DS_Store
+node_modules/
+__pycache__/
