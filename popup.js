@@ -68,6 +68,10 @@ $("save").onclick = async () => {
     }
     const granted = await permission;
     await chrome.storage.local.set(local());
+    // plain http to another machine shows the token and the chats to everyone on the way
+    let plain = false;
+    try { const u = new URL($("serverUrl").value.trim()); plain = u.protocol === "http:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); } catch { /* bad address: the server check below reports it */ }
+    const warn = plain ? " ⚠️ Адреса без https: токен і переписка йдуть мережею відкрито" : "";
     if (!granted) return ($("out").textContent = "Без дозволу на адресу сервера розширення не зможе до нього звернутися");
     const remote = await loadServer();
     if (!remote) return ($("out").textContent = "Збережено в браузері, але сервер недоступний");
@@ -75,7 +79,7 @@ $("save").onclick = async () => {
       await callServer(local(), "PUT", "/settings", patch);
       await loadServer();
     }
-    $("out").textContent = "Збережено ✓";
+    $("out").textContent = "Збережено ✓" + warn;
   } catch (e) {
     $("out").textContent = "Не вдалося зберегти: " + e.message;
   }
