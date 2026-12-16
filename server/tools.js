@@ -1,6 +1,9 @@
 // Tools the model can call while answering: weather, Wikipedia, NBU exchange rates,
 // and web search via the Tavily API (needs your key from tavily.com).
 // ctx = { searchKey, cacheHits } — one per reply.
+// Every address here is fixed in the code: nothing a chat says can make the server open another one.
+const { readCapped } = require("./guard");
+const MAX_JSON = 2 << 20; // no lookup answer needs more than 2 MB
 
 const WEATHER_CODES = {
   0: "ясно", 1: "переважно ясно", 2: "мінлива хмарність", 3: "хмарно", 45: "туман", 48: "туман з інеєм",
@@ -48,8 +51,8 @@ const TOOLS = [
 
 async function getJSON(url, headers = {}) {
   const r = await fetch(url, { headers: { "Api-User-Agent": "InstaJokerUA/0.2 (personal bot)", ...headers }, signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  return r.json();
+  if (!r.ok) { await r.body?.cancel().catch(() => {}); throw new Error("HTTP " + r.status); }
+  return JSON.parse((await readCapped(r, MAX_JSON)).toString("utf8"));
 }
 
 const TOOL_IMPL = {
@@ -90,8 +93,8 @@ const TOOL_IMPL = {
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + ctx.searchKey },
       body: JSON.stringify({ query, max_results: 5, search_depth: "basic", include_answer: true })
     });
-    if (!r.ok) throw new Error("Tavily HTTP " + r.status);
-    const d = await r.json();
+    if (!r.ok) { await r.body?.cancel().catch(() => {}); throw new Error("Tavily HTTP " + r.status); }
+    const d = JSON.parse((await readCapped(r, MAX_JSON)).toString("utf8"));
     const results = d.results || [];
     if (!results.length && !d.answer) return "Нічого не знайдено.";
     return (d.answer ? "Коротко: " + d.answer + "\n" : "") +
@@ -117,7 +120,8 @@ function cacheKey(name, args) {
 
 function createTools(store) {
   function cacheGet(key) {
-    const hit = store.get("toolCache", {})[key];
+    const cache = store.get("toolCache", {});
+    const hit = Object.hasOwn(cache, key) ? cache[key] : null;
     return hit && hit.until > Date.now() ? hit.value : null;
   }
 
@@ -134,8 +138,10 @@ function createTools(store) {
 
   async function runTool(name, args, ctx) {
     if (typeof args === "string") try { args = JSON.parse(args); } catch { args = {}; }
-    args = args || {};
-    const impl = TOOL_IMPL[name];
+    // the model writes these from what the chat said: short plain strings only, known tools only
+    args = Object.fromEntries(Object.entries(args && typeof args === "object" ? args : {}).slice(0, 4)
+      .map(([k, v]) => [k, String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 200)]));
+    const impl = Object.hasOwn(TOOL_IMPL, name) ? TOOL_IMPL[name] : null;
     if (!impl) return "Немає такого інструмента.";
     const key = cacheKey(name, args);
     const cached = cacheGet(key);

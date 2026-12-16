@@ -20,6 +20,7 @@ const DEFAULTS = {
     "всі добре → все добре", "допомагаю тебе → допомагаю тобі", "дякую тебе → дякую тобі"
   ].join("\n"),
   styleExamples: "",        // a few of my real messages, one per line — the model copies the style
+  blocklist: "",            // my own extra words or phrases a reply must never contain, one per line
   prompt:
     "Ти переписуєшся в Instagram від мого імені з другом. Пиши як звичайна людина в месенджері: " +
     "коротко (зазвичай одне речення, до 20 слів), невимушено, тепло, з легким гумором. " +

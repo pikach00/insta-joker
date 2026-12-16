@@ -23,6 +23,11 @@ let patrolOpened = null; // threadId the patrol just opened (reply to its last m
 let patrolPending = 0;   // time of a patrol click whose thread id we couldn't read beforehand
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Square brackets are kept for this script's own markers ("[фото: …]", "[посилання: …]"): what a
+// person typed gets round ones, so a message can't pass itself off as a marker or a server note.
+const typed = (t) => t.replace(/\[/g, "(").replace(/\]/g, ")");
+// Alt text and link cards are written by other people too: one line, no brackets, limited length.
+const inMarker = (t, max) => t.replace(/[\[\]\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 // After the extension is reloaded, this old copy in the tab can't reach it any more:
 // stop quietly instead of throwing "Extension context invalidated".
 let dead = false;
@@ -78,7 +83,7 @@ function readMessages(main, box) {
     if (box.contains(el) || el.closest('a[role="link"], [role="button"], h1, h2')) continue;
     if (el.parentElement && el.parentElement.closest('[dir="auto"]')) continue; // nested
     const text = el.innerText.trim();
-    if (text && !NOT_A_MESSAGE.test(text)) place(el, text);
+    if (text && !NOT_A_MESSAGE.test(text)) place(el, typed(text).slice(0, 2000));
   }
   // Messages without text: shared posts/reels, photos, stickers, videos, voice.
   const SHARED = 'a[href*="/p/"], a[href*="/reel/"], a[href*="/reels/"]';
@@ -90,8 +95,8 @@ function readMessages(main, box) {
     // Instagram often describes images in alt text ("May be an image of text that says …")
     const alt = (el.getAttribute("alt") || "").trim();
     // no useful alt: background.js can look at the picture itself (img) and describe it
-    if (alt.length > 15 && !/profile picture|фото профілю/i.test(alt)) place(el, "[фото: " + alt.slice(0, 250) + "]");
-    else place(el, "[фото або стікер]", el.currentSrc || el.src);
+    if (alt.length > 15 && !/profile picture|фото профілю/i.test(alt)) place(el, "[фото: " + inMarker(alt, 250) + "]");
+    else place(el, "[фото або стікер]", /^https:\/\//.test(el.currentSrc || el.src) ? el.currentSrc || el.src : undefined);
   }
   for (const el of scope.querySelectorAll("video")) if (!el.closest(SHARED)) place(el, "[відео]");
   // Link preview cards (tweets, articles, YouTube): their title/snippet tells what was shared.
@@ -100,7 +105,7 @@ function readMessages(main, box) {
     if (el.closest(SHARED) || box.contains(el)) continue;
     const card = el.innerText.replace(/\s+/g, " ").trim();
     if (card.length < 15 || /^https?:\/\/\S+$/.test(card)) continue;
-    place(el, "[посилання: " + card.slice(0, 300) + "]");
+    place(el, "[посилання: " + inMarker(card, 300) + "]");
   }
   for (const el of scope.querySelectorAll('audio, [aria-label*="audio" i], [aria-label*="voice" i], [aria-label*="голос" i]'))
     place(el, "[голосове повідомлення]");
@@ -251,5 +256,5 @@ observer.observe(document.body, { childList: true, subtree: true, characterData:
 const timer = setInterval(tick, 5000);
 send({ type: "keepAlive" });
 // keep in sync with BUILD in defaults.js (content scripts can't load it)
-const CONTENT_BUILD = 23;
+const CONTENT_BUILD = 24;
 send({ type: "build", build: CONTENT_BUILD });

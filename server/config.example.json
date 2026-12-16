@@ -4,5 +4,6 @@
   "ollamaUrl": "http://127.0.0.1:11434",
   "token": "",
   "tavilyKey": "",
-  "repliesFile": "../my-replies.json"
+  "repliesFile": "../my-replies.json",
+  "logChats": true
 }

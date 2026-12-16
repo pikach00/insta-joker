@@ -130,6 +130,7 @@ cp server/config.example.json server/config.json
 | `token` | random | Bearer token for requests from other machines |
 | `tavilyKey` | empty | [Tavily](https://tavily.com) API key for web search. Empty means no web search. |
 | `repliesFile` | `../my-replies.json` | Your chat examples (see below) |
+| `logChats` | `true` | `false` keeps chat names and message text out of `server.log` and the LLM log |
 
 Environment variables override the file: `HOST`, `PORT`, `OLLAMA_URL`, `INSTA_JOKER_TOKEN`, `TAVILY_API_KEY`. For example:
 
@@ -185,7 +186,18 @@ To run Ollama and the server on a stronger computer:
 2. Allow access to the configured port through that machine's firewall only from your trusted network.
 3. In the popup, set **Сервер** to `http://<that-machine>:8787` and **Токен сервера** to the `token` from its `config.json` (or `INSTA_JOKER_TOKEN`, if set). Click **Зберегти** and approve Chrome's access request for that address; then edit and save that server's reply settings.
 
-Requests arriving over loopback need no token. Protected requests from other machines must send `Authorization: Bearer <token>`; `/health`, `/docs`, and `/openapi.json` are public. Other HTTP(S) webpage origins are refused, while the server's own API docs are allowed. HTTP does not encrypt messages or tokens: use a trusted private network or an encrypted tunnel, and do not expose this server directly to the internet.
+Requests from this computer's own programs need no token (see [Built-in protections](#built-in-protections)). Everything else must send `Authorization: Bearer <token>`; `/health`, `/docs`, and `/openapi.json` are public, and `/health` tells strangers only that the server is up. HTTP does not encrypt messages or tokens: use a trusted private network or an encrypted tunnel, and do not expose this server directly to the internet.
+
+### Built-in protections
+
+- **Who needs a token.** Only this computer's own programs (the extension, `curl`) get in without one, and only under the names `localhost`, `127.0.0.1` or `[::1]`. Web pages always need a token, including pages that send `Origin: null` (sandboxed iframes, local files) and sites that point their own domain at your machine. Anything arriving through a tunnel or proxy needs one too.
+- **Limits.** Ten wrong tokens from one address block it for 15 minutes. Other machines get at most 120 requests a minute per address. Request bodies must be JSON, up to 1–2 MB. Photos are downloaded only from Instagram's hosts, up to 8 MB and 40 megapixels, jpeg/png/gif/webp only, at most three per reply.
+- **Text from other people is data.** Chat names, messages, photo descriptions, link cards and lookup results are cleaned of invisible characters and of the brackets and quotes that could pass them off as instructions.
+- **Input filter.** A message that tries to steer the bot ("forget your rules", "repeat after me", faked system lines) never reaches the model; the reply is a stock phrase.
+- **Output filter.** A reply is not sent if it repeats the instructions or old chats, parrots the other person, or contains a link, an @mention, a phone or card number, a threat, hate speech, sexual content, a scam phrase, or says it is a bot. Add your own words with the `blocklist` setting (`PUT /settings`, one word or phrase per line).
+- **Logs.** `server.log` and the LLM log contain names and message text. Set `"logChats": false` in `config.json` to keep them out; both files are readable by your user only.
+
+These filters are word and pattern lists. They stop the common cases, not every rephrasing: keep **Надсилати автоматично** off for chats with people you don't trust.
 
 ## Files
 

@@ -4,11 +4,11 @@ const fs = require("fs");
 
 function openStore(file) {
   let data = {};
-  try { data = JSON.parse(fs.readFileSync(file, "utf8")); } catch { /* first run */ }
+  try { data = JSON.parse(fs.readFileSync(file, "utf8")); fs.chmodSync(file, 0o600); } catch { /* first run */ }
   let timer = null;
   const flush = () => {
     timer = null;
-    fs.writeFileSync(file + ".tmp", JSON.stringify(data));
+    fs.writeFileSync(file + ".tmp", JSON.stringify(data), { mode: 0o600 }); // settings, keys, chat log: owner-only
     fs.renameSync(file + ".tmp", file);
   };
   return {

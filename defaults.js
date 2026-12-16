@@ -1,6 +1,6 @@
 // Bumped on every change: content.js asks background.js for its BUILD and makes it reload
 // itself when they differ (Chrome can keep running an old background script after a restart).
-const BUILD = 23;
+const BUILD = 24;
 
 // Browser-side settings only. Everything about the reply itself (prompt, model, word list,
 // Tavily key, hourly limit…) lives on the Insta Joker server; the popup edits it there.
