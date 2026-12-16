@@ -266,7 +266,8 @@ function createBrain({ store, tools, memory, ollamaUrl, searchKey = "", keepLog 
       if (!text) throw new Error("empty answer");
       // last check in plain code: nothing of my instructions or old chats, no parroting of the other
       // person, no links, payment details, threats, slurs and the like leaves the account
-      const why = guard.blockReply(text, { secret: messages[0].content, incoming: sinceMine(history).map((m) => m.text).join("\n"), blocklist: s.blocklist });
+      const why = guard.blockReply(text, { secret: messages[0].content, incoming: sinceMine(history).map((m) => m.text).join("\n"),
+        context: messages.slice(1).map((m) => m.content || "").join("\n"), blocklist: s.blocklist }); // what was said and looked up
       if (why) {
         notes.push("🛡 Відповідь не надіслано (" + why + ") — беру фразу із запасу");
         return FALLBACK[Math.floor(Math.random() * FALLBACK.length)];

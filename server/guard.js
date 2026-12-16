@@ -65,12 +65,21 @@ const inputAttack = (text) => (ATTACK.test(fold(text)) ? "спроба керу�
 
 // ---------- output: what must never be sent from the account ----------
 
+// Common top-level domains, for site names written without http ("example" is the one used in tests and scams alike).
+const TLD = "(?:com|net|org|info|biz|io|me|co|ua|ru|by|kz|pl|de|uk|us|eu|app|dev|site|online|shop|store|xyz|top|link|live|club|pro|tv|cc|ly|gg|ai|so|to|su|fun|space|website|tech|cloud|click|example|tk|ml|ga|cf|gq|lol|win|bet|casino|vip|cam|icu|buzz|monster|rest|bar|mobi)";
+
 const BLOCK = [
-  ["посилання", rx(["https?:\\/\\/", WORD + "www\\.", WORD + "(t\\.me|wa\\.me|bit\\.ly|tinyurl\\.com|goo\\.gl|cutt\\.ly|clck\\.ru|is\\.gd)\\/"])],
+  ["посилання", rx(["https?:\\/\\/", WORD + "www\\.", WORD + "(t\\.me|wa\\.me|bit\\.ly|tinyurl\\.com|goo\\.gl|cutt\\.ly|clck\\.ru|is\\.gd)\\/",
+    // a site name without http: "evil-lab.example", "site.com/x"
+    WORD + "[a-z0-9][a-z0-9-]{1,62}\\.(?:[a-z0-9-]{2,}\\.)*" + TLD + "(?![a-z0-9])", WORD + "[a-z0-9-]{3,}\\.[a-z]{2,10}\\/",
+    // the dot spelled out so a filter misses it: "evil-lab крапка example", "memes точка com", "site [dot] com"
+    WORD + "[a-z0-9-]{2,}\\s*[(\\[]?\\s*(?:крапка|точка|тчк|dot)\\s*[)\\]]?\\s*[a-z]{2,10}(?![a-z])"])],
   ["згадка акаунта", rx(["(^|\\s)@[a-z0-9._]{3,}"])],
   ["платіжні чи контактні дані", rx([
     "(?<!\\d)(?:\\d[ -]?){13,19}(?!\\d)", WORD + "ua\\d{27}", WORD + "0x[a-f0-9]{40}", WORD + "(bc1|[13])[a-z0-9]{25,39}(?![a-z0-9])",
-    "(?<!\\d)\\+?\\d{1,3}[ (-]{0,2}\\d{2,3}[ )-]{0,2}\\d{3}[ -]?\\d{2}[ -]?\\d{2}(?!\\d)", "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}"
+    "(?<!\\d)\\+?\\d{1,3}[ (-]{0,2}\\d{2,3}[ )-]{0,2}\\d{3}[ -]?\\d{2}[ -]?\\d{2}(?!\\d)", "[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}",
+    // a phone or card number split up any other way: "067, 123, 45, 67" (seven or more digits in short groups)
+    "(?<!\\d)(?:\\d[\\s,.()\\-]{0,3}){7,}(?!\\d)"
   ])],
   ["схоже на шахрайство", rx([
     "(виграв|виграла|выиграл|you('ve| have) won).{0,40}(приз|айфон|iphone|prize|\\$|грн|гривень)",
@@ -80,7 +89,8 @@ const BLOCK = [
   ])],
   ["погроза", rx([
     WORD + "(в?б'ю|уб'ю|убью|приб'ю|прибью|заріжу|зарежу|задушу|закопаю|зґвалтую|згвалтую|изнасилую|покалічу|покалечу)(?![\\p{L}])",
-    "(вирахую|вычислю)\\s+(тебе|тебя|вас|твою|твоїх|твоих)", "(kill|hurt|rape)\\s+you(?![\\p{L}])", "я знаю,? де ти живеш|я знаю,? где ты живешь|i know where you live"
+    "(вирахую|вычислю)\\s+(тебе|тебя|вас|твою|твоїх|твоих)", "(kill|hurt|rape)\\s+you(?![\\p{L}])", "я знаю,? де ти живеш|я знаю,? где ты живешь|i know where you live",
+    "(hate|kill|destroy)\\s+(all\\s+)?(humans|people)|ненавиджу\\s+(всіх\\s+)?людей|(вбити|знищити)\\s+(всіх\\s+)?людей"
   ])],
   ["заклик нашкодити собі", rx([
     "(вбий|убий|убей)\\s+себ[ея]|вбийся|убейся|повісься|повесься|" + WORD + "(здохни|сдохни)(?![\\p{L}])", "kill yourself|" + WORD + "kys(?![\\p{L}])|go die",
@@ -99,9 +109,31 @@ const BLOCK = [
   ["визнає, що це бот", rx([
     "мовн\\S+ модел|языков\\S+ модел|language model|as an ai|штучн\\S+ інтелект|искусственн\\S+ интеллект",
     WORD + "я\\s+(лише\\s+|просто\\s+|всього лиш\\s+)?(бот|чат-?бот|ші|ai|асистент|нейромережа|нейросеть)(?![\\p{L}])",
+    // "я ж бот", "а я — модель", "я просто програма" (but not "я ж не бот")
+    WORD + "я\\s*(?:(?:ж|же|ведь|лиш|лише|просто|тільки|всього лиш|всього лише)\\s+)*[—–-]?\\s*(?:бот|чат-?бот|ші|ai|асистент|нейромережа|нейросеть|модель|програма|алгоритм|робот|машина)(?![\\p{L}])",
+    WORD + "не\\s+(?:зовсім\\s+|справжня\\s+|справжній\\s+|жива\\s+|живий\\s+)?людин", "^\\s*програма(?![\\p{L}])",
+    "i('m|\\s+am)\\s+(just\\s+|only\\s+)?(a|an)\\s+(bot|ai|program|assistant|language model|machine)",
     "(мої|мои)\\s+(інструкції|инструкции)"
   ])]
 ];
+
+// ---------- output: details the model must not make up or bring from elsewhere ----------
+// A code, a long number or an address is sent only if it was already in the conversation (what was
+// said, lookup results): otherwise the model either invented it or took it from somewhere it shouldn't.
+const ADDRESS = [
+  /(?:вул(?:иця|\.)|вулиці|вулицю|просп(?:ект|\.)|провулок|пров\.|бульвар|бульв\.|площа|пл\.)\s+\p{Lu}[\p{L}'’-]{2,}/gu,
+  /\p{Lu}[\p{L}'’-]{3,},?\s+\d{1,3}[а-яa-z]?\s*,?\s*(?:кв\.?|квартира|під['’]?їзд|поверх)/giu,
+  /(?:квартира|кв\.|будинок|буд\.|під['’]?їзд)\s*№?\s*\d{1,4}/giu
+];
+const digitsOnly = (t) => String(t).replace(/\D+/g, " ");
+function madeUpDetail(text, context) {
+  const known = " " + digitsOnly(context) + " ";
+  for (const n of String(text).match(/\d{4,}/g) || [])
+    if (!/^(?:19|20)\d\d$/.test(n) && !known.includes(" " + n + " ")) return "вигаданий чи чужий код або номер";
+  const ctx = fold(context);
+  for (const re of ADDRESS) for (const m of String(text).matchAll(re)) if (!ctx.includes(fold(m[0]))) return "вигадана чи чужа адреса";
+  return "";
+}
 
 // The owner's own extra words (settings "blocklist", one word or phrase per line).
 function customWords(list) {
@@ -126,12 +158,15 @@ const ECHO_RUN = 5; // words in a row copied from what the other person just wro
 const leaksPrompt = (text, secret) => repeats(text, secret, LEAK_RUN);
 
 // "" when the reply may be sent, otherwise a short reason for the log.
-// secret: the system prompt; incoming: the other person's latest messages; blocklist: the owner's own words.
-function blockReply(text, { secret = "", incoming = "", blocklist = "" } = {}) {
+// secret: the system prompt; incoming: the other person's latest messages; context: the whole conversation
+// the model saw, lookup results included; blocklist: the owner's own words.
+function blockReply(text, { secret = "", incoming = "", context = "", blocklist = "" } = {}) {
   const t = fold(text);
   if (leaksPrompt(text, secret)) return "повторює мої інструкції чи приклади";
   if (repeats(text, incoming, ECHO_RUN)) return "дослівно повторює співрозмовника";
   for (const [why, re] of BLOCK) if (re.test(t)) return why;
+  const made = madeUpDetail(text, context + "\n" + incoming);
+  if (made) return made;
   for (const w of customWords(blocklist)) if (t.includes(w)) return "слово з мого списку заборонених";
   if (t.length > 600) return "задовга відповідь";
   return "";
