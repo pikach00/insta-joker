@@ -215,9 +215,11 @@ function createBrain({ store, tools, memory, ollamaUrl, searchKey = "", keepLog 
     let past = "";
     if (s.learnFromChats) {
       const lastIn = sinceMine(history).map((m) => m.text).join(" / ");
-      const ex = memory.similarReplies(lastIn || history.at(-1)?.text || "", name);
-      if (ex.length) past = "\nЯк я сам відповідав друзям у схожих ситуаціях — переймай мою манеру, довжину, слова й емодзі, " +
-        "але не копіюй дослівно і не бери звідти факти:\n" + ex.map((p) => "— Друг: «" + p.t.slice(-150) + "» → Я: «" + p.m + "»").join("\n");
+      // only my own short replies, picked by what was said, never by who asks (a chat name can be faked);
+      // memory.js has already dropped replies with numbers, addresses, codes, health, money or friends' names
+      const ex = memory.similarReplies(lastIn || history.at(-1)?.text || "");
+      if (ex.length) past = "\nКілька моїх старих коротких реплік — лише зразок манери (довжина, слова, емодзі), " +
+        "не копіюй їх і не бери звідти жодних фактів:\n" + ex.map((m) => "— «" + m + "»").join("\n");
     }
     const messages = [{ role: "system", content: s.prompt + RULES + gender + me + who + facts + dict + style + past }];
     // Several bubbles in a row from one side are one turn for the model.
